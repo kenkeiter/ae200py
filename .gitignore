@@ -1,0 +1,26 @@
+# Environment
+.envrc
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Poetry
+poetry.lock
+
+# pytest
+.pytest_cache/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Ignore web log captures
+*.har
+
+*.DS_Store
