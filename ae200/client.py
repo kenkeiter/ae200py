@@ -8,13 +8,7 @@ import xml.etree.ElementTree as ET
 
 import websockets
 
-from .enums import (
-    AirDirection,
-    DriveMode,
-    FanSpeed,
-    OperatingMode,
-    ZoneType,
-)
+from .enums import ZoneType
 from .password import encrypt, make_password_key
 from .protocol import (
     CAPABILITY_ATTRS,
@@ -26,7 +20,7 @@ from .protocol import (
     mnet_wildcard,
     parse_packet,
 )
-from .zone import Zone
+from .zone import DdcZone, IndoorZone, LossnayZone, Zone
 
 __all__ = ["AE200"]
 
@@ -123,6 +117,27 @@ class AE200:
         return self._zones
 
     @property
+    def indoor_zones(self) -> dict[int, IndoorZone]:
+        """Indoor (IC) zones only."""
+        return {
+            k: v for k, v in self._zones.items() if isinstance(v, IndoorZone)
+        }
+
+    @property
+    def lossnay_zones(self) -> dict[int, LossnayZone]:
+        """Lossnay / ERV (LC) zones only."""
+        return {
+            k: v for k, v in self._zones.items() if isinstance(v, LossnayZone)
+        }
+
+    @property
+    def ddc_zones(self) -> dict[int, DdcZone]:
+        """DDC (DC) zones only."""
+        return {
+            k: v for k, v in self._zones.items() if isinstance(v, DdcZone)
+        }
+
+    @property
     def model(self) -> str:
         return self._model
 
@@ -138,72 +153,24 @@ class AE200:
     def connected(self) -> bool:
         return self._connected
 
-    # ── control ─────────────────────────────────────────────────────────
+    # ── internal: zone update ──────────────────────────────────────────
 
-    async def update(
-        self,
-        zone: Zone | int,
-        *,
-        drive: DriveMode | None = None,
-        mode: OperatingMode | None = None,
-        heating_c: float | None = None,
-        cooling_c: float | None = None,
-        fan_speed: FanSpeed | None = None,
-        air_direction: AirDirection | None = None,
-        ventilation: bool | None = None,
+    async def _send_zone_update(
+        self, zone: Zone, attrs: dict[str, str]
     ) -> None:
-        """Apply one or more changes to a zone.
+        """Send a setRequest and optimistically update zone state.
 
-        All supplied parameters are sent as a single atomic setRequest.
-        Parameters are validated against the zone's capabilities before
-        the request is sent.
-
-        Raises :class:`ValueError` on invalid parameters.
+        Called by zone subclass ``update()`` methods after validation.
         """
-        z = self._resolve_zone(zone)
-
-        # ── validate ────────────────────────────────────────────────────
-        if mode is not None:
-            z.validate_mode(mode)
-        if fan_speed is not None:
-            z.validate_fan_speed(fan_speed)
-        if air_direction is not None:
-            z.validate_air_direction(air_direction)
-        if heating_c is not None or cooling_c is not None:
-            z.validate_temperature(heating_c=heating_c, cooling_c=cooling_c)
-        if ventilation is not None:
-            z.validate_ventilation()
-
-        # ── build attribute dict ────────────────────────────────────────
-        attrs: dict[str, str] = {}
-        if drive is not None:
-            attrs["Drive"] = drive.value
-        if mode is not None:
-            attrs["Mode"] = mode.value
-        if heating_c is not None:
-            attrs["SetTemp1"] = f"{heating_c:.1f}"
-        if cooling_c is not None:
-            attrs["SetTemp2"] = f"{cooling_c:.1f}"
-        if fan_speed is not None:
-            attrs["FanSpeed"] = fan_speed.value
-        if air_direction is not None:
-            attrs["AirDirection"] = air_direction.value
-        if ventilation is not None:
-            attrs["VentiDrive"] = "ON" if ventilation else "OFF"
-
-        if not attrs:
-            return  # nothing to do
-
-        # ── send ────────────────────────────────────────────────────────
-        xml = build_set_request(mnet_set(z.group, **attrs))
-        _log.debug("SET group=%d attrs=%s", z.group, attrs)
+        xml = build_set_request(mnet_set(zone.group, **attrs))
+        _log.debug("SET group=%d attrs=%s", zone.group, attrs)
         _, db = await self._request(xml)
 
         # Optimistic state update from the setResponse.
         for mnet in db.findall("Mnet"):
             g = mnet.get("Group")
-            if g is not None and int(g) == z.group:
-                z._update(mnet.attrib)
+            if g is not None and int(g) == zone.group:
+                zone._update(mnet.attrib)
 
     # ── internal: request / response ────────────────────────────────────
 
@@ -277,13 +244,6 @@ class AE200:
                     self._zones[gid]._update(attrs)
                     _log.debug("Notify addr=%d->group=%d %s", aid, gid, attrs)
 
-    def _resolve_zone(self, zone: Zone | int) -> Zone:
-        if isinstance(zone, Zone):
-            return zone
-        if zone not in self._zones:
-            raise KeyError(f"Unknown zone group {zone}")
-        return self._zones[zone]
-
     # ── internal: authentication ────────────────────────────────────────
 
     async def _authenticate(self, user: str, password: str) -> None:
@@ -331,7 +291,13 @@ class AE200:
         # 4. Per-group live state.
         state_map = await self._fetch_state(groups)
 
-        # Build Zone objects.
+        # Build Zone objects with the correct subclass.
+        _zone_cls: dict[ZoneType, type[Zone]] = {
+            ZoneType.IC: IndoorZone,
+            ZoneType.LC: LossnayZone,
+            ZoneType.DC: DdcZone,
+        }
+
         for g in groups:
             info = group_map[g]
             try:
@@ -340,7 +306,8 @@ class AE200:
                 _log.warning("Unknown zone type %r for group %d", info["model"], g)
                 continue
 
-            self._zones[g] = Zone(
+            cls = _zone_cls[zt]
+            self._zones[g] = cls(
                 client=self,
                 group=g,
                 name=name_map.get(g, f"Group {g}"),

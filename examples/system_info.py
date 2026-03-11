@@ -11,7 +11,7 @@ import asyncio
 import os
 import sys
 
-from ae200 import AE200, ZoneType
+from ae200 import AE200, IndoorZone, LossnayZone
 
 
 async def main() -> None:
@@ -42,50 +42,47 @@ async def main() -> None:
             print(f"  Type:        {zone.zone_type.value}")
             print(f"  Address:     {zone.address}")
             print(f"  Drive:       {zone.drive.value}")
-            print(f"  Mode:        {zone.mode.value}")
 
             temp = zone.zone_temperature
             print(f"  Temperature: {temp if temp is not None else 'n/a'}")
 
-            if zone.zone_type == ZoneType.IC:
+            if isinstance(zone, IndoorZone):
+                print(f"  Mode:        {zone.mode.value}")
+
                 sp_heat = zone.setpoint_heating
                 sp_cool = zone.setpoint_cooling
                 print(f"  Setpoint (heating): {sp_heat if sp_heat is not None else 'n/a'}")
                 print(f"  Setpoint (cooling): {sp_cool if sp_cool is not None else 'n/a'}")
 
-            fan = zone.fan_speed
-            print(f"  Fan speed:   {fan.value if fan else 'n/a'}")
+                fan = zone.fan_speed
+                print(f"  Fan speed:   {fan.value if fan else 'n/a'}")
 
-            direction = zone.air_direction
-            print(f"  Air dir:     {direction.value if direction else 'n/a'}")
+                direction = zone.air_direction
+                print(f"  Air dir:     {direction.value if direction else 'n/a'}")
 
-            print(f"  Ventilation: {'on' if zone.ventilation else 'off'}")
-            print(f"  Filter sign: {'yes' if zone.filter_sign else 'no'}")
-            print(f"  Error:       {'yes' if zone.error else 'no'}")
-            print(f"  Remote lock: {'yes' if zone.remote_prohibited else 'no'}")
+                print(f"  Ventilation: {'on' if zone.ventilation else 'off'}")
 
-            # Capabilities
-            caps = []
-            if zone.supports_auto:
-                caps.append("auto")
-            if zone.supports_dry:
-                caps.append("dry")
-            if zone.supports_fan_mode:
-                caps.append("fan")
-            if zone.supports_setback:
-                caps.append("setback")
-            if zone.supports_air_direction:
-                caps.append("air-direction")
-            if zone.supports_swing:
-                caps.append("swing")
-            if zone.supports_ventilation:
-                caps.append("ventilation")
-            steps = zone.fan_speed_steps
-            if steps:
-                caps.append(f"{steps}-speed fan")
-            print(f"  Capabilities: {', '.join(caps) if caps else 'none'}")
+                # Capabilities
+                caps = []
+                if zone.supports_auto:
+                    caps.append("auto")
+                if zone.supports_dry:
+                    caps.append("dry")
+                if zone.supports_fan_mode:
+                    caps.append("fan")
+                if zone.supports_setback:
+                    caps.append("setback")
+                if zone.supports_air_direction:
+                    caps.append("air-direction")
+                if zone.supports_swing:
+                    caps.append("swing")
+                if zone.supports_ventilation:
+                    caps.append("ventilation")
+                steps = zone.fan_speed_steps
+                if steps:
+                    caps.append(f"{steps}-speed fan")
+                print(f"  Capabilities: {', '.join(caps) if caps else 'none'}")
 
-            if zone.zone_type == ZoneType.IC:
                 for label, rng in [
                     ("cooling", zone.temperature_range_cooling),
                     ("heating", zone.temperature_range_heating),
@@ -96,6 +93,19 @@ async def main() -> None:
                 db = zone.deadband
                 if db is not None:
                     print(f"  Deadband: {db}")
+
+            elif isinstance(zone, LossnayZone):
+                print(f"  Mode:        {zone.mode.value}")
+
+                fan = zone.fan_speed
+                print(f"  Fan speed:   {fan.value if fan else 'n/a'}")
+                steps = zone.fan_speed_steps
+                if steps:
+                    print(f"  Fan stages:  {steps}")
+
+            print(f"  Filter sign: {'yes' if zone.filter_sign else 'no'}")
+            print(f"  Error:       {'yes' if zone.error else 'no'}")
+            print(f"  Remote lock: {'yes' if zone.remote_prohibited else 'no'}")
 
             print()
 

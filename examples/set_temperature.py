@@ -17,7 +17,7 @@ import asyncio
 import os
 import sys
 
-from ae200 import AE200
+from ae200 import AE200, IndoorZone
 
 
 def parse_args() -> argparse.Namespace:
@@ -65,10 +65,18 @@ async def main() -> None:
             sys.exit(1)
 
         zone = ae.zones[args.zone]
+        if not isinstance(zone, IndoorZone):
+            print(
+                f"error: zone {args.zone} is not an indoor unit "
+                f"(type: {zone.zone_type.value})",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
         print(f"Zone {zone.group}: {zone.name}")
         print(f"  Before: heating={zone.setpoint_heating}, cooling={zone.setpoint_cooling}")
 
-        await ae.update(zone, heating_c=args.heating_c, cooling_c=args.cooling_c)
+        await zone.update(heating_c=args.heating_c, cooling_c=args.cooling_c)
 
         print(f"  After:  heating={zone.setpoint_heating}, cooling={zone.setpoint_cooling}")
 

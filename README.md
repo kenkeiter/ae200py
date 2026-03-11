@@ -19,7 +19,7 @@ poetry install
 
 ```python
 import asyncio
-from ae200 import AE200, OperatingMode, FanSpeed
+from ae200 import AE200, IndoorMode, FanSpeed
 
 async def main():
     async with AE200("172.20.100.4") as ae:
@@ -27,14 +27,11 @@ async def main():
 
         # Print every zone
         for zone in ae.zones.values():
-            print(f"{zone.name}: {zone.mode.value} @ {zone.zone_temperature}")
+            print(f"{zone.name}: {zone.drive.value} @ {zone.zone_temperature}")
 
-        # Change zone 1 to heat mode at 24 °C
-        await ae.update(
-            ae.zones[1],
-            mode=OperatingMode.HEAT,
-            heating_c=24.0,
-        )
+        # Change an indoor zone to heat mode at 24 °C
+        for zone in ae.indoor_zones.values():
+            await zone.update(mode=IndoorMode.HEAT, heating_c=24.0)
 
 asyncio.run(main())
 ```
@@ -56,53 +53,88 @@ async with AE200("192.168.1.100", port=80) as ae:
 
 ### Zones
 
-After connecting, `ae.zones` is a dict of `Zone` objects keyed by group number:
+After connecting, `ae.zones` is a dict of `Zone` objects keyed by group number. Typed accessors provide narrowed views:
 
 ```python
-zone = ae.zones[1]
+ae.zones            # dict[int, Zone]         — all zones
+ae.indoor_zones     # dict[int, IndoorZone]   — IC only
+ae.lossnay_zones    # dict[int, LossnayZone]  — LC only
+ae.ddc_zones        # dict[int, DdcZone]      — DC only
+```
 
+All zone types share base properties:
+
+```python
 zone.name               # "FC1-1 ROOM 204"
 zone.zone_type          # ZoneType.IC
 zone.drive              # DriveMode.ON
-zone.mode               # OperatingMode.HEAT
 zone.zone_temperature   # 22.5
-zone.setpoint_heating   # 24.0
-zone.setpoint_cooling   # 21.5
-zone.fan_speed          # FanSpeed.HIGH
-zone.air_direction      # AirDirection.SWING
 zone.error              # False
 zone.filter_sign        # True
 ```
 
-### Control
-
-Use `ae.update()` to change one or more attributes atomically:
+`IndoorZone` adds mode, setpoints, fan, air direction, and ventilation:
 
 ```python
-from ae200 import DriveMode, OperatingMode, FanSpeed, AirDirection
-
-await ae.update(zone, drive=DriveMode.ON)
-await ae.update(zone, mode=OperatingMode.COOL, cooling_c=21.0)
-await ae.update(zone, fan_speed=FanSpeed.MID2, air_direction=AirDirection.HORIZONTAL)
-await ae.update(zone, ventilation=True)
+zone.mode               # IndoorMode.HEAT
+zone.setpoint_heating   # 24.0
+zone.setpoint_cooling   # 21.5
+zone.fan_speed          # FanSpeed.HIGH
+zone.air_direction      # AirDirection.SWING
+zone.ventilation        # False
 ```
 
-Or use the convenience methods on `Zone`:
+`LossnayZone` adds mode and fan:
 
 ```python
+zone.mode               # LossnayMode.HEAT_RECOVERY
+zone.fan_speed          # FanSpeed.LOW
+zone.fan_speed_steps    # 2
+```
+
+`DdcZone` supports only `turn_on()` / `turn_off()`.
+
+### Control
+
+Each zone type exposes an `update()` method with type-appropriate parameters:
+
+```python
+from ae200 import IndoorMode, LossnayMode, FanSpeed, AirDirection, DriveMode
+
+# Indoor zones
+await zone.update(drive=DriveMode.ON)
+await zone.update(mode=IndoorMode.COOL, cooling_c=21.0)
+await zone.update(fan_speed=FanSpeed.MID2, air_direction=AirDirection.HORIZONTAL)
+await zone.update(ventilation=True)
+
+# Lossnay zones
+await zone.update(mode=LossnayMode.BYPASS, fan_speed=FanSpeed.HIGH)
+
+# All zones
 await zone.turn_on()
-await zone.set_mode(OperatingMode.HEAT)
+await zone.turn_off()
+```
+
+Or use the convenience methods:
+
+```python
+# IndoorZone
+await zone.set_mode(IndoorMode.HEAT)
 await zone.set_temperature(heating_c=24.0, cooling_c=21.5)
 await zone.set_fan_speed(FanSpeed.LOW)
 await zone.set_air_direction(AirDirection.SWING)
 await zone.set_ventilation(False)
+
+# LossnayZone
+await zone.set_mode(LossnayMode.BYPASS)
+await zone.set_fan_speed(FanSpeed.HIGH)
 ```
 
 All temperature arguments use Celsius (indicated by the `_c` suffix) — this matches the AE-200 protocol's native unit regardless of the display unit configured on the controller. All parameters are validated against the zone's capabilities before sending. Invalid requests raise `ValueError`.
 
 ### Capabilities
 
-Each zone exposes its hardware capabilities:
+`IndoorZone` exposes its hardware capabilities:
 
 ```python
 zone.supports_auto          # True
@@ -138,7 +170,7 @@ poetry run python examples/system_info.py
 
 ### set_temperature.py
 
-Sets the heating and/or cooling setpoint for a specific zone:
+Sets the heating and/or cooling setpoint for a specific indoor zone:
 
 ```sh
 poetry run python examples/set_temperature.py --zone 1 --heating 24.0

@@ -4,7 +4,8 @@ from enum import Enum
 
 __all__ = [
     "DriveMode",
-    "OperatingMode",
+    "IndoorMode",
+    "LossnayMode",
     "FanSpeed",
     "AirDirection",
     "ZoneType",
@@ -18,11 +19,12 @@ class DriveMode(str, Enum):
     OFF = "OFF"
 
 
-class OperatingMode(str, Enum):
-    """HVAC operating mode.
+class IndoorMode(str, Enum):
+    """Operating mode for indoor units (IC).
 
-    IC (indoor unit) modes: HEAT, COOL, AUTO, FAN, DRY, SETBACK.
-    LC (Lossnay/ERV) modes: HEAT_RECOVERY, LC_AUTO, BYPASS.
+    ``AUTO_HEAT``, ``AUTO_COOL``, ``SETBACK_HEAT``, and ``SETBACK_COOL``
+    are read-only effective sub-modes reported in state — they cannot be
+    sent in a setRequest.  Use :attr:`is_settable` to check.
     """
 
     HEAT = "HEAT"
@@ -35,6 +37,24 @@ class OperatingMode(str, Enum):
     SETBACK = "SETBACK"
     SETBACK_HEAT = "SETBACKHEAT"
     SETBACK_COOL = "SETBACKCOOL"
+
+    @property
+    def is_settable(self) -> bool:
+        """True if this mode can be sent in a set request."""
+        return self not in _INDOOR_READ_ONLY_MODES
+
+
+_INDOOR_READ_ONLY_MODES = frozenset({
+    IndoorMode.AUTO_HEAT,
+    IndoorMode.AUTO_COOL,
+    IndoorMode.SETBACK_HEAT,
+    IndoorMode.SETBACK_COOL,
+})
+
+
+class LossnayMode(str, Enum):
+    """Operating mode for Lossnay / energy recovery ventilator units (LC)."""
+
     HEAT_RECOVERY = "HEATRECOVERY"
     LC_AUTO = "LC_AUTO"
     BYPASS = "BYPASS"
