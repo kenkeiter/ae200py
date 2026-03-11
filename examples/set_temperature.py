@@ -29,15 +29,15 @@ def parse_args() -> argparse.Namespace:
         help="Zone group number",
     )
     parser.add_argument(
-        "--heating", type=float, default=None,
-        help="Heating setpoint",
+        "--heating", type=float, default=None, dest="heating_c",
+        help="Heating setpoint (Celsius)",
     )
     parser.add_argument(
-        "--cooling", type=float, default=None,
-        help="Cooling setpoint",
+        "--cooling", type=float, default=None, dest="cooling_c",
+        help="Cooling setpoint (Celsius)",
     )
     args = parser.parse_args()
-    if args.heating is None and args.cooling is None:
+    if args.heating_c is None and args.cooling_c is None:
         parser.error("at least one of --heating or --cooling is required")
     return args
 
@@ -68,7 +68,7 @@ async def main() -> None:
         print(f"Zone {zone.group}: {zone.name}")
         print(f"  Before: heating={zone.setpoint_heating}, cooling={zone.setpoint_cooling}")
 
-        await ae.update(zone, heating=args.heating, cooling=args.cooling)
+        await ae.update(zone, heating_c=args.heating_c, cooling_c=args.cooling_c)
 
         print(f"  After:  heating={zone.setpoint_heating}, cooling={zone.setpoint_cooling}")
 

@@ -341,26 +341,26 @@ class Zone:
     def validate_temperature(
         self,
         *,
-        heating: float | None = None,
-        cooling: float | None = None,
+        heating_c: float | None = None,
+        cooling_c: float | None = None,
     ) -> None:
         """Raise :class:`ValueError` if setpoints are invalid."""
         if self._zone_type != ZoneType.IC:
             raise ValueError(
                 "Temperature control is only available on indoor units"
             )
-        if heating is not None:
+        if heating_c is not None:
             rng = self.temperature_range_heating
-            if rng and not rng[0] <= heating <= rng[1]:
+            if rng and not rng[0] <= heating_c <= rng[1]:
                 raise ValueError(
-                    f"Heating setpoint {heating} is outside the valid range "
+                    f"Heating setpoint {heating_c} is outside the valid range "
                     f"{rng[0]}–{rng[1]} for '{self._name}'"
                 )
-        if cooling is not None:
+        if cooling_c is not None:
             rng = self.temperature_range_cooling
-            if rng and not rng[0] <= cooling <= rng[1]:
+            if rng and not rng[0] <= cooling_c <= rng[1]:
                 raise ValueError(
-                    f"Cooling setpoint {cooling} is outside the valid range "
+                    f"Cooling setpoint {cooling_c} is outside the valid range "
                     f"{rng[0]}–{rng[1]} for '{self._name}'"
                 )
 
@@ -394,11 +394,11 @@ class Zone:
     async def set_temperature(
         self,
         *,
-        heating: float | None = None,
-        cooling: float | None = None,
+        heating_c: float | None = None,
+        cooling_c: float | None = None,
     ) -> None:
-        """Set one or both temperature setpoints."""
-        await self._client.update(self, heating=heating, cooling=cooling)
+        """Set one or both temperature setpoints (Celsius)."""
+        await self._client.update(self, heating_c=heating_c, cooling_c=cooling_c)
 
     async def set_fan_speed(self, speed: FanSpeed) -> None:
         """Change fan speed."""

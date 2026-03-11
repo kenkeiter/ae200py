@@ -29,11 +29,11 @@ async def main():
         for zone in ae.zones.values():
             print(f"{zone.name}: {zone.mode.value} @ {zone.zone_temperature}")
 
-        # Change zone 1 to heat mode at 24 degrees
+        # Change zone 1 to heat mode at 24 °C
         await ae.update(
             ae.zones[1],
             mode=OperatingMode.HEAT,
-            heating=24.0,
+            heating_c=24.0,
         )
 
 asyncio.run(main())
@@ -82,7 +82,7 @@ Use `ae.update()` to change one or more attributes atomically:
 from ae200 import DriveMode, OperatingMode, FanSpeed, AirDirection
 
 await ae.update(zone, drive=DriveMode.ON)
-await ae.update(zone, mode=OperatingMode.COOL, cooling=21.0)
+await ae.update(zone, mode=OperatingMode.COOL, cooling_c=21.0)
 await ae.update(zone, fan_speed=FanSpeed.MID2, air_direction=AirDirection.HORIZONTAL)
 await ae.update(zone, ventilation=True)
 ```
@@ -92,13 +92,13 @@ Or use the convenience methods on `Zone`:
 ```python
 await zone.turn_on()
 await zone.set_mode(OperatingMode.HEAT)
-await zone.set_temperature(heating=24.0, cooling=21.5)
+await zone.set_temperature(heating_c=24.0, cooling_c=21.5)
 await zone.set_fan_speed(FanSpeed.LOW)
 await zone.set_air_direction(AirDirection.SWING)
 await zone.set_ventilation(False)
 ```
 
-All parameters are validated against the zone's capabilities before sending. Invalid requests raise `ValueError`.
+All temperature arguments use Celsius (indicated by the `_c` suffix) — this matches the AE-200 protocol's native unit regardless of the display unit configured on the controller. All parameters are validated against the zone's capabilities before sending. Invalid requests raise `ValueError`.
 
 ### Capabilities
 

@@ -12,7 +12,7 @@ Usage::
             for zone in ae.zones.values():
                 print(zone)
 
-            await ae.update(ae.zones[15], mode=OperatingMode.HEAT, heating=72.0)
+            await ae.update(ae.zones[15], mode=OperatingMode.HEAT, heating_c=22.0)
 
     asyncio.run(main())
 """

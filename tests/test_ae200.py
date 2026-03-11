@@ -416,19 +416,19 @@ class TestZoneValidation:
 
     def test_temperature_valid(self):
         z = _make_zone(ZoneType.IC)
-        z.validate_temperature(heating=24.0, cooling=25.0)
+        z.validate_temperature(heating_c=24.0, cooling_c=25.0)
 
     def test_temperature_out_of_range(self):
         z = _make_zone(ZoneType.IC)
         with pytest.raises(ValueError, match="outside the valid range"):
-            z.validate_temperature(heating=35.0)
+            z.validate_temperature(heating_c=35.0)
         with pytest.raises(ValueError, match="outside the valid range"):
-            z.validate_temperature(cooling=5.0)
+            z.validate_temperature(cooling_c=5.0)
 
     def test_temperature_lc_rejected(self):
         z = _make_zone(ZoneType.LC)
         with pytest.raises(ValueError, match="indoor"):
-            z.validate_temperature(heating=24.0)
+            z.validate_temperature(heating_c=24.0)
 
     # ── ventilation ─────────────────────────────────────────────────────
 

@@ -146,8 +146,8 @@ class AE200:
         *,
         drive: DriveMode | None = None,
         mode: OperatingMode | None = None,
-        heating: float | None = None,
-        cooling: float | None = None,
+        heating_c: float | None = None,
+        cooling_c: float | None = None,
         fan_speed: FanSpeed | None = None,
         air_direction: AirDirection | None = None,
         ventilation: bool | None = None,
@@ -169,8 +169,8 @@ class AE200:
             z.validate_fan_speed(fan_speed)
         if air_direction is not None:
             z.validate_air_direction(air_direction)
-        if heating is not None or cooling is not None:
-            z.validate_temperature(heating=heating, cooling=cooling)
+        if heating_c is not None or cooling_c is not None:
+            z.validate_temperature(heating_c=heating_c, cooling_c=cooling_c)
         if ventilation is not None:
             z.validate_ventilation()
 
@@ -180,10 +180,10 @@ class AE200:
             attrs["Drive"] = drive.value
         if mode is not None:
             attrs["Mode"] = mode.value
-        if heating is not None:
-            attrs["SetTemp1"] = f"{heating:.1f}"
-        if cooling is not None:
-            attrs["SetTemp2"] = f"{cooling:.1f}"
+        if heating_c is not None:
+            attrs["SetTemp1"] = f"{heating_c:.1f}"
+        if cooling_c is not None:
+            attrs["SetTemp2"] = f"{cooling_c:.1f}"
         if fan_speed is not None:
             attrs["FanSpeed"] = fan_speed.value
         if air_direction is not None:
