@@ -288,8 +288,8 @@ class TestZoneProperties:
         z = _make_indoor_zone()
         assert z.mode == IndoorMode.HEAT
         assert z.setpoint == 25.0
-        assert z.setpoint_heating == 24.0
-        assert z.setpoint_cooling == 21.5
+        assert z.setpoint_heating == 21.5
+        assert z.setpoint_cooling == 24.0
         assert z.fan_speed == FanSpeed.HIGH
         assert z.air_direction == AirDirection.SWING
         assert z.ventilation is False
@@ -353,7 +353,7 @@ class TestZoneProperties:
 
     def test_none_for_empty_values(self):
         z = _make_indoor_zone(state={"SetTemp1": "", "InletTemp": ""})
-        assert z.setpoint_heating is None
+        assert z.setpoint_cooling is None
         assert z.zone_temperature is None
 
     def test_isinstance_hierarchy(self):

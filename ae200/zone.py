@@ -236,13 +236,13 @@ class IndoorZone(Zone):
 
     @property
     def setpoint_heating(self) -> float | None:
-        """Heating setpoint (``SetTemp1``)."""
-        return _float_or_none(self._state.get("SetTemp1"))
+        """Heating setpoint (``SetTemp2``)."""
+        return _float_or_none(self._state.get("SetTemp2"))
 
     @property
     def setpoint_cooling(self) -> float | None:
-        """Cooling setpoint (``SetTemp2``)."""
-        return _float_or_none(self._state.get("SetTemp2"))
+        """Cooling setpoint (``SetTemp1``)."""
+        return _float_or_none(self._state.get("SetTemp1"))
 
     @property
     def fan_speed(self) -> FanSpeed | None:
@@ -426,9 +426,9 @@ class IndoorZone(Zone):
         if mode is not None:
             attrs["Mode"] = mode.value
         if heating_c is not None:
-            attrs["SetTemp1"] = f"{heating_c:.1f}"
+            attrs["SetTemp2"] = f"{heating_c:.1f}"
         if cooling_c is not None:
-            attrs["SetTemp2"] = f"{cooling_c:.1f}"
+            attrs["SetTemp1"] = f"{cooling_c:.1f}"
         if fan_speed is not None:
             attrs["FanSpeed"] = fan_speed.value
         if air_direction is not None:
